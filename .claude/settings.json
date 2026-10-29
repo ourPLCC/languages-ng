@@ -2,6 +2,13 @@
   "permissions": {
     "allow": [
       "Bash(backlog:*)"
+    ],
+    "deny": [
+      "Bash(gh pr merge:*)",
+      "Bash(gh auth login:*)",
+      "Bash(gh auth refresh:*)",
+      "Bash(gh auth token:*)",
+      "Read(~/.config/gh/**)"
     ]
   },
   "enabledPlugins": {
