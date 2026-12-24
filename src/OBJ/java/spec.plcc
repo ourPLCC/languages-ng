@@ -4,71 +4,6 @@ Java
 
 %include ../../Env/envRef/java/env.plcc
 
-Program
-%%%
-public static Env env = Env.initEnv();
-
-// Output is buffered rather than printed. plcc-rep uses this program's
-// stdout as a private line-oriented JSON channel, so a partial line
-// written here merges with the result record and deadlocks the tool with
-// no diagnostic (issue 36). Removing the buffering needs an output record
-// kind from plcc-rep, which is issue 37 -- fixing issue 36 alone would
-// only turn the deadlock into a diagnostic, with still nowhere to emit.
-// Every output expression appends to `out`; only _run() emits it, as part
-// of its return value.
-public static List<String> out = new ArrayList<String>();
-%%%
-
-Program:import
-%%%
-import java.util.ArrayList;
-import java.util.List;
-%%%
-
-Eval:import
-%%%
-import java.util.ArrayList;
-%%%
-
-Eval
-%%%
-public String _run() {
-    Program.out = new ArrayList<String>();
-    Val v = exp.eval(Program.env);
-    StringBuilder sb = new StringBuilder();
-    for (String s : Program.out)
-        sb.append(s);
-    sb.append(v);
-    return sb.toString();
-}
-%%%
-
-Define:import
-%%%
-import java.util.ArrayList;
-%%%
-
-Define
-%%%
-public String _run() {
-    Program.out = new ArrayList<String>();
-    Env env = Program.env;
-    String s = symbol.lexeme;
-    Val val = exp.eval(env);
-    Ref ref = new ValRef(val);
-    Binding b = env.lookup(s);
-    if (b != null)
-        b.ref = ref;
-    else
-        env.add(new Binding(s, ref));
-    StringBuilder sb = new StringBuilder();
-    for (String out : Program.out)
-        sb.append(out);
-    sb.append(s);
-    return sb.toString();
-}
-%%%
-
 Val
 %%%
 import java.util.List;
@@ -633,6 +568,71 @@ public class Reserved {
 }
 %%%
 
+Program:import
+%%%
+import java.util.ArrayList;
+import java.util.List;
+%%%
+
+Program
+%%%
+public static Env env = Env.initEnv();
+
+// Output is buffered rather than printed. plcc-rep uses this program's
+// stdout as a private line-oriented JSON channel, so a partial line
+// written here merges with the result record and deadlocks the tool with
+// no diagnostic (issue 36). Removing the buffering needs an output record
+// kind from plcc-rep, which is issue 37 -- fixing issue 36 alone would
+// only turn the deadlock into a diagnostic, with still nowhere to emit.
+// Every output expression appends to `out`; only _run() emits it, as part
+// of its return value.
+public static List<String> out = new ArrayList<String>();
+%%%
+
+Eval:import
+%%%
+import java.util.ArrayList;
+%%%
+
+Eval
+%%%
+public String _run() {
+    Program.out = new ArrayList<String>();
+    Val v = exp.eval(Program.env);
+    StringBuilder sb = new StringBuilder();
+    for (String s : Program.out)
+        sb.append(s);
+    sb.append(v);
+    return sb.toString();
+}
+%%%
+
+Define:import
+%%%
+import java.util.ArrayList;
+%%%
+
+Define
+%%%
+public String _run() {
+    Program.out = new ArrayList<String>();
+    Env env = Program.env;
+    String s = symbol.lexeme;
+    Val val = exp.eval(env);
+    Ref ref = new ValRef(val);
+    Binding b = env.lookup(s);
+    if (b != null)
+        b.ref = ref;
+    else
+        env.add(new Binding(s, ref));
+    StringBuilder sb = new StringBuilder();
+    for (String out : Program.out)
+        sb.append(out);
+    sb.append(s);
+    return sb.toString();
+}
+%%%
+
 Exp
 %%%
 public abstract Val eval(Env env);
@@ -1186,6 +1186,11 @@ Env.checkDuplicates(symbolList, " in proc formals");
 Reserved.check(symbolList);
 %%%
 
+LetDecls:import
+%%%
+import java.util.ArrayList;
+%%%
+
 LetDecls:init
 %%%
 Env.checkDuplicates(symbolList, " in let/letrec LHS identifiers");
@@ -1218,7 +1223,7 @@ public String toString() {
 }
 %%%
 
-LetDecls:import
+Rands:import
 %%%
 import java.util.ArrayList;
 %%%
@@ -1241,11 +1246,6 @@ public String toString() {
     }
     return s;
 }
-%%%
-
-Rands:import
-%%%
-import java.util.ArrayList;
 %%%
 
 Prim
