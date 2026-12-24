@@ -4,71 +4,6 @@ Java
 
 %include ../../Env/envRef/java/env.plcc
 
-Program
-%%%
-public static Env env = Env.initEnv();
-
-// Output is buffered rather than printed. plcc-rep uses this program's
-// stdout as a private line-oriented JSON channel, so a partial line
-// written here merges with the result record and deadlocks the tool with
-// no diagnostic (issue 36). Removing the buffering needs an output record
-// kind from plcc-rep, which is issue 37 -- fixing issue 36 alone would
-// only turn the deadlock into a diagnostic, with still nowhere to emit.
-// Every output expression appends to `out`; only _run() emits it, as part
-// of its return value.
-public static List<String> out = new ArrayList<String>();
-%%%
-
-Program:import
-%%%
-import java.util.ArrayList;
-import java.util.List;
-%%%
-
-Eval:import
-%%%
-import java.util.ArrayList;
-%%%
-
-Eval
-%%%
-public String _run() {
-    Program.out = new ArrayList<String>();
-    Val v = exp.eval(Program.env);
-    StringBuilder sb = new StringBuilder();
-    for (String s : Program.out)
-        sb.append(s);
-    sb.append(v);
-    return sb.toString();
-}
-%%%
-
-Define:import
-%%%
-import java.util.ArrayList;
-%%%
-
-Define
-%%%
-public String _run() {
-    Program.out = new ArrayList<String>();
-    Env env = Program.env;
-    String s = symbol.lexeme;
-    Val val = exp.eval(env);
-    Ref ref = new ValRef(val);
-    Binding b = env.lookup(s);
-    if (b != null)
-        b.ref = ref;
-    else
-        env.add(new Binding(s, ref));
-    StringBuilder sb = new StringBuilder();
-    for (String out : Program.out)
-        sb.append(out);
-    sb.append(s);
-    return sb.toString();
-}
-%%%
-
 Val
 %%%
 import java.util.List;
@@ -633,6 +568,71 @@ public class Reserved {
 }
 %%%
 
+Program:import
+%%%
+import java.util.ArrayList;
+import java.util.List;
+%%%
+
+Program
+%%%
+public static Env env = Env.initEnv();
+
+// Output is buffered rather than printed. plcc-rep uses this program's
+// stdout as a private line-oriented JSON channel, so a partial line
+// written here merges with the result record and deadlocks the tool with
+// no diagnostic (issue 36). Removing the buffering needs an output record
+// kind from plcc-rep, which is issue 37 -- fixing issue 36 alone would
+// only turn the deadlock into a diagnostic, with still nowhere to emit.
+// Every output expression appends to `out`; only _run() emits it, as part
+// of its return value.
+public static List<String> out = new ArrayList<String>();
+%%%
+
+Eval:import
+%%%
+import java.util.ArrayList;
+%%%
+
+Eval
+%%%
+public String _run() {
+    Program.out = new ArrayList<String>();
+    Val v = exp.eval(Program.env);
+    StringBuilder sb = new StringBuilder();
+    for (String s : Program.out)
+        sb.append(s);
+    sb.append(v);
+    return sb.toString();
+}
+%%%
+
+Define:import
+%%%
+import java.util.ArrayList;
+%%%
+
+Define
+%%%
+public String _run() {
+    Program.out = new ArrayList<String>();
+    Env env = Program.env;
+    String s = symbol.lexeme;
+    Val val = exp.eval(env);
+    Ref ref = new ValRef(val);
+    Binding b = env.lookup(s);
+    if (b != null)
+        b.ref = ref;
+    else
+        env.add(new Binding(s, ref));
+    StringBuilder sb = new StringBuilder();
+    for (String out : Program.out)
+        sb.append(out);
+    sb.append(s);
+    return sb.toString();
+}
+%%%
+
 Exp
 %%%
 public abstract Val eval(Env env);
@@ -1148,11 +1148,6 @@ public String toString() {
 }
 %%%
 
-ErrorExp:import
-%%%
-import runtime.LanguageError;
-%%%
-
 ErrorExp
 %%%
 public Val eval(Env env) {
@@ -1163,11 +1158,6 @@ public Val eval(Env env) {
 public String toString() {
     return " ...ErrorExp... ";
 }
-%%%
-
-PerrorExp:import
-%%%
-import runtime.LanguageError;
 %%%
 
 PerrorExp
@@ -1194,6 +1184,11 @@ Formals:init
 %%%
 Env.checkDuplicates(symbolList, " in proc formals");
 Reserved.check(symbolList);
+%%%
+
+LetDecls:import
+%%%
+import java.util.ArrayList;
 %%%
 
 LetDecls:init
@@ -1228,7 +1223,7 @@ public String toString() {
 }
 %%%
 
-LetDecls:import
+Rands:import
 %%%
 import java.util.ArrayList;
 %%%
@@ -1253,11 +1248,6 @@ public String toString() {
 }
 %%%
 
-Rands:import
-%%%
-import java.util.ArrayList;
-%%%
-
 Prim
 %%%
 public abstract Val apply(Val [] va);
@@ -1278,11 +1268,6 @@ public Val apply(Val [] va) {
 }
 %%%
 
-AddPrim:import
-%%%
-import runtime.LanguageError;
-%%%
-
 SubPrim
 %%%
 public String toString() {
@@ -1298,11 +1283,6 @@ public Val apply(Val [] va) {
 }
 %%%
 
-SubPrim:import
-%%%
-import runtime.LanguageError;
-%%%
-
 MulPrim
 %%%
 public String toString() {
@@ -1316,11 +1296,6 @@ public Val apply(Val [] va) {
     int i1 = va[1].intVal().val;
     return new IntVal(i0 * i1);
 }
-%%%
-
-MulPrim:import
-%%%
-import runtime.LanguageError;
 %%%
 
 DivPrim
@@ -1340,11 +1315,6 @@ public Val apply(Val [] va) {
 }
 %%%
 
-DivPrim:import
-%%%
-import runtime.LanguageError;
-%%%
-
 Add1Prim
 %%%
 public String toString() {
@@ -1357,11 +1327,6 @@ public Val apply(Val [] va) {
     int i0 = va[0].intVal().val;
     return new IntVal(i0 + 1);
 }
-%%%
-
-Add1Prim:import
-%%%
-import runtime.LanguageError;
 %%%
 
 Sub1Prim
@@ -1378,11 +1343,6 @@ public Val apply(Val [] va) {
 }
 %%%
 
-Sub1Prim:import
-%%%
-import runtime.LanguageError;
-%%%
-
 ZeropPrim
 %%%
 public String toString() {
@@ -1397,11 +1357,6 @@ public Val apply(Val [] va) {
 }
 %%%
 
-ZeropPrim:import
-%%%
-import runtime.LanguageError;
-%%%
-
 NilpPrim
 %%%
 public String toString() {
@@ -1413,11 +1368,6 @@ public Val apply(Val [] va) {
         throw new LanguageError("one argument expected");
     return new IntVal(va[0].isNil() ? 1 : 0);
 }
-%%%
-
-NilpPrim:import
-%%%
-import runtime.LanguageError;
 %%%
 
 LTPrim
@@ -1435,11 +1385,6 @@ public Val apply(Val [] va) {
 }
 %%%
 
-LTPrim:import
-%%%
-import runtime.LanguageError;
-%%%
-
 LEPrim
 %%%
 public String toString() {
@@ -1453,11 +1398,6 @@ public Val apply(Val [] va) {
     int i1 = va[1].intVal().val;
     return new IntVal(i0 <= i1 ? 1 : 0);
 }
-%%%
-
-LEPrim:import
-%%%
-import runtime.LanguageError;
 %%%
 
 GTPrim
@@ -1475,11 +1415,6 @@ public Val apply(Val [] va) {
 }
 %%%
 
-GTPrim:import
-%%%
-import runtime.LanguageError;
-%%%
-
 GEPrim
 %%%
 public String toString() {
@@ -1493,11 +1428,6 @@ public Val apply(Val [] va) {
     int i1 = va[1].intVal().val;
     return new IntVal(i0 >= i1 ? 1 : 0);
 }
-%%%
-
-GEPrim:import
-%%%
-import runtime.LanguageError;
 %%%
 
 NEPrim
@@ -1515,11 +1445,6 @@ public Val apply(Val [] va) {
 }
 %%%
 
-NEPrim:import
-%%%
-import runtime.LanguageError;
-%%%
-
 EQPrim
 %%%
 public String toString() {
@@ -1535,11 +1460,6 @@ public Val apply(Val [] va) {
 }
 %%%
 
-EQPrim:import
-%%%
-import runtime.LanguageError;
-%%%
-
 ObjectpPrim
 %%%
 public String toString() {
@@ -1551,11 +1471,6 @@ public Val apply(Val [] va) {
         throw new LanguageError("one argument expected");
     return new IntVal(va[0].isObject() ? 1 : 0);
 }
-%%%
-
-ObjectpPrim:import
-%%%
-import runtime.LanguageError;
 %%%
 
 ClasspPrim
@@ -1571,11 +1486,6 @@ public Val apply(Val [] va) {
 }
 %%%
 
-ClasspPrim:import
-%%%
-import runtime.LanguageError;
-%%%
-
 ListpPrim
 %%%
 public String toString() {
@@ -1587,11 +1497,6 @@ public Val apply(Val [] va) {
         throw new LanguageError("list?: one argument expected");
     return new IntVal(va[0].isList() ? 1 : 0);
 }
-%%%
-
-ListpPrim:import
-%%%
-import runtime.LanguageError;
 %%%
 
 LenPrim
@@ -1608,11 +1513,6 @@ public Val apply(Val [] va) {
 }
 %%%
 
-LenPrim:import
-%%%
-import runtime.LanguageError;
-%%%
-
 FirstPrim
 %%%
 public String toString() {
@@ -1624,11 +1524,6 @@ public Val apply(Val [] va) {
         throw new LanguageError("first: one argument expected");
     return va[0].listNode().val;
 }
-%%%
-
-FirstPrim:import
-%%%
-import runtime.LanguageError;
 %%%
 
 RestPrim
@@ -1644,11 +1539,6 @@ public Val apply(Val [] va) {
 }
 %%%
 
-RestPrim:import
-%%%
-import runtime.LanguageError;
-%%%
-
 AddListPrim
 %%%
 public String toString() {
@@ -1660,11 +1550,6 @@ public Val apply(Val [] va) {
         throw new LanguageError("add: two arguments expected");
     return va[1].listVal().add(va[0]);
 }
-%%%
-
-AddListPrim:import
-%%%
-import runtime.LanguageError;
 %%%
 
 ShuttlePrim
@@ -1682,11 +1567,6 @@ public Val apply(Val [] va) {
 }
 %%%
 
-ShuttlePrim:import
-%%%
-import runtime.LanguageError;
-%%%
-
 ReversePrim
 %%%
 public String toString() {
@@ -1698,11 +1578,6 @@ public Val apply(Val [] va) {
         throw new LanguageError("reverse: one argument expected");
     return va[0].listVal().reverse();
 }
-%%%
-
-ReversePrim:import
-%%%
-import runtime.LanguageError;
 %%%
 
 AppendPrim
@@ -1718,9 +1593,4 @@ public Val apply(Val [] va) {
     ListVal lst1 = va[1].listVal();
     return lst0.append(lst1);
 }
-%%%
-
-AppendPrim:import
-%%%
-import runtime.LanguageError;
 %%%

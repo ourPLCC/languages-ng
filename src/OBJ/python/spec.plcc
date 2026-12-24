@@ -4,55 +4,6 @@ Python
 
 %include ../../Env/envRef/python/env.plcc
 
-Program:import
-%%%
-from Env import Env
-%%%
-
-Program
-%%%
-env = Env.initEnv()
-# Output is buffered rather than printed. plcc-rep uses this program's
-# stdout as a private line-oriented JSON channel, so a partial line
-# written here merges with the result record and deadlocks the tool with
-# no diagnostic (issue 36). Removing the buffering needs an output record
-# kind from plcc-rep, which is issue 37 -- fixing issue 36 alone would
-# only turn the deadlock into a diagnostic, with still nowhere to emit.
-# Every output expression appends to `out`; only _run() emits it, as part
-# of its return value.
-out = []
-%%%
-
-Eval
-%%%
-def _run(self):
-    Program.out = []
-    v = self.exp.eval(Program.env)
-    return "".join(Program.out) + str(v)
-%%%
-
-Define:import
-%%%
-from Binding import Binding
-from ValRef import ValRef
-%%%
-
-Define
-%%%
-def _run(self):
-    Program.out = []
-    env = Program.env
-    s = self.symbol.lexeme
-    val = self.exp.eval(env)
-    ref = ValRef(val)
-    b = env.lookup(s)
-    if b is not None:
-        b.ref = ref
-    else:
-        env.add(Binding(s, ref))
-    return "".join(Program.out) + s
-%%%
-
 Val
 %%%
 from runtime.base import LanguageError
@@ -535,6 +486,55 @@ class Reserved:
         for sym in symbolList:
             if sym.lexeme in Reserved.ids:
                 raise LanguageError("reserved ID: " + sym.lexeme)
+%%%
+
+Program:import
+%%%
+from Env import Env
+%%%
+
+Program
+%%%
+env = Env.initEnv()
+# Output is buffered rather than printed. plcc-rep uses this program's
+# stdout as a private line-oriented JSON channel, so a partial line
+# written here merges with the result record and deadlocks the tool with
+# no diagnostic (issue 36). Removing the buffering needs an output record
+# kind from plcc-rep, which is issue 37 -- fixing issue 36 alone would
+# only turn the deadlock into a diagnostic, with still nowhere to emit.
+# Every output expression appends to `out`; only _run() emits it, as part
+# of its return value.
+out = []
+%%%
+
+Eval
+%%%
+def _run(self):
+    Program.out = []
+    v = self.exp.eval(Program.env)
+    return "".join(Program.out) + str(v)
+%%%
+
+Define:import
+%%%
+from Binding import Binding
+from ValRef import ValRef
+%%%
+
+Define
+%%%
+def _run(self):
+    Program.out = []
+    env = Program.env
+    s = self.symbol.lexeme
+    val = self.exp.eval(env)
+    ref = ValRef(val)
+    b = env.lookup(s)
+    if b is not None:
+        b.ref = ref
+    else:
+        env.add(Binding(s, ref))
+    return "".join(Program.out) + s
 %%%
 
 ExitExp
